@@ -1,4 +1,10 @@
 # Changelog
+## [0.3.18] - 2026-12-07
+
+- use vec.drain() instead of vec.remove()
+- reduce complexity of imageattr parser
+- be lenient with spaces betwixt tokens in m= lines
+
 ## [0.3.17] - 2026-11-02
 
 - Add support for i= lines
