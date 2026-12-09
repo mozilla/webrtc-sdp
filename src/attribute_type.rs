@@ -597,6 +597,10 @@ pub struct SdpAttributeFmtpParameters {
     // VP8 and VP9
     // max_fs, already defined in H264
     pub max_fr: u32,
+    // VP9
+    // Defined in https://www.rfc-editor.org/rfc/rfc9628.html#section-6
+    // Defaults to 0 when not present; valid profiles are 0..=3.
+    pub profile_id: Option<u8>,
 
     // AV1
     // Defined in https://aomediacodec.github.io/av1-rtp-spec/#72-sdp-parameters
@@ -679,6 +683,10 @@ impl fmt::Display for SdpAttributeFmtpParameters {
                 maybe_print_param("max-br=", self.max_br, 0),
                 maybe_print_param("max-mbps=", self.max_mbps, 0),
                 maybe_print_param("max-fr=", self.max_fr, 0),
+                match self.profile_id {
+                    Some(profile_id) => format!("profile-id={}", profile_id),
+                    None => "".to_string(),
+                },
                 match self.profile {
                     Some(profile) => format!("profile={}", profile),
                     None => "".to_string(),
@@ -2131,6 +2139,7 @@ fn parse_fmtp(to_parse: &str) -> Result<SdpAttribute, SdpParserInternalError> {
         useinbandfec: false,
         cbr: false,
         max_fr: 0,
+        profile_id: None,
         profile: None,
         level_idx: None,
         tier: None,
@@ -2210,6 +2219,22 @@ fn parse_fmtp(to_parse: &str) -> Result<SdpAttribute, SdpParserInternalError> {
 
                     // VP8 and VP9
                     "MAX-FR" => parameters.max_fr = parameter_val.parse::<u32>()?,
+                    // VP9
+                    "PROFILE-ID" => {
+                        parameters.profile_id = match parameter_val.parse::<u8>()? {
+                            x @ 0..=3 => Some(x),
+                            x => {
+                                #[cfg(feature = "pedantic")]
+                                {
+                                    return Err(SdpParserInternalError::Generic(format!(
+                                        "The fmtp parameter 'profile-id' must be in the range [0,3] (got {x})"
+                                    )));
+                                }
+                                #[cfg(not(feature = "pedantic"))]
+                                Some(x)
+                            }
+                        }
+                    }
 
                     // AV1
                     "PROFILE" => {

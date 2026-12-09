@@ -375,6 +375,36 @@ fn test_parse_attribute_fmtp() {
         "fmtp:102 packetization-mode=1;sprop-parameter-sets=Z0LAFYyNQKD5APCIRqA=,aM48gA==",
     );
     check_parse_and_serialize("fmtp:97 profile=2;level-idx=3;tier=1");
+    check_parse_and_serialize("fmtp:98 profile-id=0");
+    check_parse_and_serialize("fmtp:98 max-fs=12288;max-fr=60;profile-id=1");
+    check_parse_and_serialize("fmtp:98 profile-id=3");
+}
+
+#[test]
+fn test_parse_attribute_fmtp_vp9_out_of_u8_range() {
+    assert!(parse_attribute("fmtp:98 profile-id=256").is_err());
+    assert!(parse_attribute("fmtp:98 profile-id=-1").is_err());
+    assert!(parse_attribute("fmtp:98 profile-id=abc").is_err());
+}
+
+#[cfg(feature = "pedantic")]
+#[test]
+fn test_parse_attribute_fmtp_vp9_pedantic() {
+    assert!(parse_attribute("fmtp:98 profile-id=4").is_err());
+}
+
+#[cfg(not(feature = "pedantic"))]
+#[test]
+fn test_parse_attribute_fmtp_vp9_not_pedantic() {
+    let check_parse = make_check_parse!(SdpAttributeFmtp, SdpAttribute::Fmtp);
+    let check_parse_and_serialize =
+        make_check_parse_and_serialize!(check_parse, SdpAttribute::Fmtp);
+
+    assert_eq!(
+        check_parse("fmtp:98 profile-id=4").parameters.profile_id,
+        Some(4)
+    );
+    check_parse_and_serialize("fmtp:98 profile-id=255");
 }
 
 #[test]
