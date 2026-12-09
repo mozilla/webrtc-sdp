@@ -58,6 +58,7 @@ pub fn add_dummy_attributes(media: &mut SdpMedia) {
                 useinbandfec: false,
                 cbr: false,
                 max_fr: 0,
+                profile_id: None,
                 profile: None,
                 level_idx: None,
                 tier: None,

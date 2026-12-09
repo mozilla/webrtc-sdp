@@ -830,6 +830,7 @@ fn test_default_fmtp_should_be_empty() -> Result<(), SdpParserError> {
                 useinbandfec: false,
                 cbr: false,
                 max_fr: 0,
+                profile_id: None,
                 profile: None,
                 level_idx: None,
                 tier: None,
