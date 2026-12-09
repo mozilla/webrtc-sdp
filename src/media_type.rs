@@ -515,7 +515,10 @@ pub fn parse_media(value: &str) -> Result<SdpType, SdpParserInternalError> {
     Ok(SdpType::Media(m))
 }
 
-pub fn parse_media_vector(lines: &mut Vec<SdpLine>) -> Result<Vec<SdpMedia>, SdpParserError> {
+pub fn parse_media_vector(
+    lines: &mut Vec<SdpLine>,
+    warnings: &mut Vec<SdpParserError>,
+) -> Result<Vec<SdpMedia>, SdpParserError> {
     let mut media_sections: Vec<SdpMedia> = Vec::new();
 
     let mut lines = lines.drain(..);
@@ -562,9 +565,22 @@ pub fn parse_media_vector(lines: &mut Vec<SdpLine>) -> Result<Vec<SdpMedia>, Sdp
             }
             SdpType::Bandwidth(b) => sdp_media.add_bandwidth(b),
             SdpType::Attribute(a) => {
+                let warn_at_media_level =
+                    !a.allowed_at_media_level() && !cfg!(feature = "pedantic");
                 match a {
                     SdpAttribute::DtlsMessage(_) => {
                         // Ignore this attribute on media level
+                        Ok(())
+                    }
+                    // Session level only attributes are only rejected in pedantic mode
+                    _ if warn_at_media_level => {
+                        warnings.push(SdpParserError::Unsupported {
+                            error: SdpParserInternalError::Unsupported(format!(
+                                "{a} not allowed at media level"
+                            )),
+                            line: line.text,
+                            line_number: _line_number,
+                        });
                         Ok(())
                     }
                     SdpAttribute::Rtpmap(rtpmap) => {

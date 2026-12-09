@@ -562,6 +562,24 @@ a=ice-lite\r\n",
     .is_err());
 }
 
+#[cfg(not(feature = "pedantic"))]
+#[test]
+fn test_parse_sdp_invalid_media_attribute_warns() {
+    let session = parse_sdp(
+        "v=0\r\n
+o=- 0 0 IN IP4 0.0.0.0\r\n
+s=-\r\n
+c=IN IP4 0.0.0.0\r\n
+t=0 0\r\n
+m=audio 0 UDP/TLS/RTP/SAVPF 0\r\n
+a=ice-lite\r\n",
+        false,
+    )
+    .unwrap();
+    assert_eq!(session.warnings.len(), 1);
+    assert!(session.media[0].get_attributes().is_empty());
+}
+
 #[test]
 fn test_mask_origin() {
     let mut anon = StatefulSdpAnonymizer::new();

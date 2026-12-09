@@ -30,13 +30,13 @@ impl ToBytesVec for u64 {
 }
 
 /*
-* Anonymizes SDP in a stateful fashion, such that a pre-anonymized value will
-* always be transformed into the same anonymized value within the context of
-* the anonymizer.
-* Stores the opaque state necessary for intelligent anonymization of SDP. This
-* state can be stored and reused during the offer-answer period, and it
-* will maintain a stable set of masked values.
-*/
+ * Anonymizes SDP in a stateful fashion, such that a pre-anonymized value will
+ * always be transformed into the same anonymized value within the context of
+ * the anonymizer.
+ * Stores the opaque state necessary for intelligent anonymization of SDP. This
+ * state can be stored and reused during the offer-answer period, and it
+ * will maintain a stable set of masked values.
+ */
 pub struct StatefulSdpAnonymizer {
     ips: HashMap<IpAddr, IpAddr>,
     ip_v4_inc: Wrapping<u32>,
