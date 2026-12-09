@@ -364,7 +364,7 @@ fn test_media_vector_first_line_failure() {
         text: "".to_owned(),
     };
     sdp_lines.push(line);
-    assert!(parse_media_vector(&mut sdp_lines).is_err());
+    assert!(parse_media_vector(&mut sdp_lines, &mut Vec::new()).is_err());
 }
 
 #[test]
@@ -395,7 +395,7 @@ fn test_media_vector_multiple_information() {
     };
     sdp_lines.push(i1);
     sdp_lines.push(i2);
-    assert!(parse_media_vector(&mut sdp_lines).is_err());
+    assert!(parse_media_vector(&mut sdp_lines, &mut Vec::new()).is_err());
 }
 
 #[test]
@@ -431,7 +431,7 @@ fn test_media_vector_multiple_connections() {
         text: "".to_owned(),
     };
     sdp_lines.push(c2);
-    assert!(parse_media_vector(&mut sdp_lines).is_err());
+    assert!(parse_media_vector(&mut sdp_lines, &mut Vec::new()).is_err());
 }
 
 #[test]
@@ -458,7 +458,7 @@ fn test_media_vector_invalid_types() {
         text: "".to_owned(),
     };
     sdp_lines.push(tline);
-    assert!(parse_media_vector(&mut sdp_lines).is_err());
+    assert!(parse_media_vector(&mut sdp_lines, &mut Vec::new()).is_err());
 }
 
 #[test]
@@ -484,5 +484,13 @@ fn test_media_vector_invalid_media_level_attribute() {
         text: "".to_owned(),
     };
     sdp_lines.push(aline);
-    assert!(parse_media_vector(&mut sdp_lines).is_err());
+    let mut warnings = Vec::new();
+    let result = parse_media_vector(&mut sdp_lines, &mut warnings);
+    #[cfg(feature = "pedantic")]
+    assert!(result.is_err());
+    #[cfg(not(feature = "pedantic"))]
+    {
+        assert!(result.unwrap()[0].get_attributes().is_empty());
+        assert_eq!(warnings.len(), 1);
+    }
 }

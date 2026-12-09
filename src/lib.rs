@@ -841,7 +841,8 @@ fn parse_sdp_vector(lines: &mut Vec<SdpLine>) -> Result<SdpSession, SdpParserErr
         Some(p) => {
             let mut media: Vec<_> = lines.drain(p..).collect();
             sdp_session.parse_session_vector(lines)?;
-            sdp_session.extend_media(parse_media_vector(&mut media)?);
+            let media = parse_media_vector(&mut media, &mut sdp_session.warnings)?;
+            sdp_session.extend_media(media);
         }
         None => sdp_session.parse_session_vector(lines)?,
     };
@@ -924,6 +925,11 @@ pub fn parse_sdp(sdp: &str, fail_on_warning: bool) -> Result<SdpSession, SdpPars
     };
 
     let mut session = parse_sdp_vector(&mut sdp_lines)?;
+    if fail_on_warning && !session.warnings.is_empty() {
+        return Err(session.warnings.remove(0));
+    }
+    // Reorder the warnings so the line-levels warnings come first
+    warnings.append(&mut session.warnings);
     session.warnings = warnings;
 
     for warning in &session.warnings {
