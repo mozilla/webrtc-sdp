@@ -689,6 +689,35 @@ fn parse_and_serialize_sdp_with_unusual_attributes() {
 }
 
 #[test]
+fn parse_and_serialize_sdp_with_information() {
+    let sdp_str = "v=0\r\n\
+                   o=- 0 0 IN IP4 0.0.0.0\r\n\
+                   s=-\r\n\
+                   i=session info\r\n\
+                   t=0 0\r\n\
+                   m=audio 0 UDP/TLS/RTP/SAVPF 0\r\n\
+                   i=audio info\r\n\
+                   c=IN IP4 0.0.0.0\r\n\
+                   b=AS:1\r\n\
+                   a=sendrecv\r\n\
+                   m=video 0 UDP/TLS/RTP/SAVPF 0\r\n\
+                   c=IN IP4 0.0.0.0\r\n\
+                   a=sendrecv\r\n";
+
+    check_parse_and_serialize(sdp_str);
+
+    // Parsing the serialized SDP again gives the same information lines
+    let serialized = webrtc_sdp::parse_sdp(sdp_str, true).unwrap().to_string();
+    let sdp = webrtc_sdp::parse_sdp(&serialized, true).unwrap();
+    assert_eq!(sdp.get_information(), &Some("session info".to_owned()));
+    assert_eq!(
+        sdp.media[0].get_information(),
+        &Some("audio info".to_owned())
+    );
+    assert_eq!(sdp.media[1].get_information(), &None);
+}
+
+#[test]
 fn serialize_complex_sdp_and_validate_no_empty_lines() {
     let sdp = "v=0\r\n
 o=- 3836772544440436510 2 IN IP4 127.0.0.1\r\n
