@@ -509,8 +509,14 @@ fn parse_connection(value: &str) -> Result<SdpType, SdpParserInternalError> {
         let addr_tokens: Vec<&str> = addr_token.split('/').collect();
         if addr_tokens.len() >= 3 {
             amount = Some(addr_tokens[2].parse::<u32>()?);
+            ttl = Some(addr_tokens[1].parse::<u8>()?);
+        } else if addrtype == address::AddressType::IpV6 {
+            // RFC 4566 section 5.7: IPv6 multicast addresses have no TTL, a
+            // single suffix is the number of addresses: <address>[/<number>]
+            amount = Some(addr_tokens[1].parse::<u32>()?);
+        } else {
+            ttl = Some(addr_tokens[1].parse::<u8>()?);
         }
-        ttl = Some(addr_tokens[1].parse::<u8>()?);
         addr_token = addr_tokens[0];
     }
     let address = ExplicitlyTypedAddress::try_from((addrtype, addr_token))?;
