@@ -128,6 +128,26 @@ fn connection_works() -> Result<(), SdpParserInternalError> {
 }
 
 #[test]
+fn connection_ipv6_single_suffix_is_address_count() -> Result<(), SdpParserInternalError> {
+    // RFC 4566 section 5.7: "IP6 <base multicast address>[/<number of addresses>]"
+    if let SdpType::Connection(c) = parse_connection("IN IP6 ff15::101/300")? {
+        assert_eq!(c.ttl, None);
+        assert_eq!(c.amount, Some(300));
+        assert_eq!(c.to_string(), "IN IP6 ff15::101/300");
+    } else {
+        panic!("expected a connection");
+    }
+    // IPv4 keeps "<address>/<ttl>"
+    if let SdpType::Connection(c) = parse_connection("IN IP4 224.2.1.1/127")? {
+        assert_eq!(c.ttl, Some(127));
+        assert_eq!(c.amount, None);
+    } else {
+        panic!("expected a connection");
+    }
+    Ok(())
+}
+
+#[test]
 fn connection_lots_of_whitespace() -> Result<(), SdpParserInternalError> {
     parse_connection("IN   IP4   127.0.0.1")?;
     Ok(())
