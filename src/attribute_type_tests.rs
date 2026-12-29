@@ -387,6 +387,34 @@ fn test_parse_attribute_fmtp() {
 }
 
 #[test]
+fn test_parse_attribute_fmtp_space_after_semicolon() {
+    let check_parse = make_check_parse!(SdpAttributeFmtp, SdpAttribute::Fmtp);
+
+    // Example 2 of RFC 7587, section 7
+    let parameters = check_parse(
+        "fmtp:101 maxplaybackrate=16000; sprop-maxcapturerate=16000; \
+         maxaveragebitrate=20000; stereo=1; useinbandfec=1; usedtx=0",
+    )
+    .parameters;
+    assert_eq!(parameters.maxplaybackrate, 16000);
+    assert_eq!(parameters.maxaveragebitrate, 20000);
+    assert!(parameters.stereo);
+    assert!(parameters.useinbandfec);
+    assert!(!parameters.usedtx);
+    assert_eq!(parameters.unknown_tokens, ["sprop-maxcapturerate=16000"]);
+}
+
+#[test]
+fn test_serialize_attribute_fmtp_unknown_parameters() {
+    let check_parse = make_check_parse!(SdpAttributeFmtp, SdpAttribute::Fmtp);
+    let check_parse_and_serialize =
+        make_check_parse_and_serialize!(check_parse, SdpAttribute::Fmtp);
+
+    check_parse_and_serialize("fmtp:98 profile-id=1;tier-flag=0;level-id=93;tx-mode=SRST");
+    check_parse_and_serialize("fmtp:102 sprop-parameter-sets=Z0LAFYyNQKD5APCIRqA=,aM48gA==;foo=1");
+}
+
+#[test]
 fn test_parse_attribute_fmtp_vp9_out_of_u8_range() {
     assert!(parse_attribute("fmtp:98 profile-id=256").is_err());
     assert!(parse_attribute("fmtp:98 profile-id=-1").is_err());
